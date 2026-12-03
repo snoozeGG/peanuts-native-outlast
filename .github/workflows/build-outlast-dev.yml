@@ -40,7 +40,7 @@ jobs:
               T.join(["fps_target", "60"]),
               T.join(["present_interval", "display"]),
               T.join(["shader_groups", "/OLGame/=olgame"]),
-              T.join(["shader_note", "Outlast: Bundle of Terror shaders"]),
+              T.join(["shader_note", "no NVN shaders"]),
           ]
           with open("dm/games/01008D4007A1E000/game.tsv", "w", encoding="utf-8") as f:
               f.write("\n".join(lines) + "\n")
