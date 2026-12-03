@@ -71,7 +71,9 @@ jobs:
         run: |
           chmod +x ./gradlew
           ./gradlew assembleDebug \
+            -PnxApp=peanuts \
             -PnxAppId=outlastdev \
+            -PnxLabel="Outlast Dev" \
             -PnxGames=01008D4007A1E000 \
             -PnxPackStage="$GITHUB_WORKSPACE/ondevice-work/stage"
       - uses: actions/upload-artifact@v4
