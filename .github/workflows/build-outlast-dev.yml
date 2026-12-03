@@ -14,9 +14,17 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
-      - name: Build side-by-side dev APK
-        working-directory: android
+      - name: Find Gradle root and build side-by-side dev APK
         run: |
+          GRADLE_FILE=$(find . -maxdepth 4 \( -name "settings.gradle" -o -name "settings.gradle.kts" \) | head -n 1)
+          if [ -z "$GRADLE_FILE" ]; then
+            echo "No settings.gradle found. Repo layout:"
+            find . -maxdepth 3 -not -path '*/.*'
+            exit 1
+          fi
+          GRADLE_DIR=$(dirname "$GRADLE_FILE")
+          echo "Found Gradle project in: $GRADLE_DIR"
+          cd "$GRADLE_DIR"
           if [ -f ./gradlew ]; then
             chmod +x ./gradlew
             ./gradlew assembleDebug \
@@ -30,4 +38,4 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: peanuts-outlast-dev-apk
-          path: android/app/build/outputs/apk/debug/*.apk
+          path: "**/build/outputs/apk/debug/*.apk"
