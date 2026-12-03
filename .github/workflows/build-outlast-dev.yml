@@ -52,15 +52,19 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+    
       - name: Build on-device packer stage
         run: |
           sudo apt-get update
           sudo apt-get install -y zsh
           export ANDROID_NDK_HOME="${ANDROID_NDK_LATEST_HOME:-$ANDROID_NDK_ROOT}"
+          STAGE="$GITHUB_WORKSPACE/ondevice-work/stage"
+          PYINC="$GITHUB_WORKSPACE/ondevice-work/py/prefix/include/python3.14"
           chmod +x android/ondevice/build.sh dm/peanuts/pack_worker/build.sh
           android/ondevice/build.sh "$GITHUB_WORKSPACE/ondevice-work"
-          dm/peanuts/pack_worker/build.sh "$GITHUB_WORKSPACE/ondevice-work"
-          ls -la "$GITHUB_WORKSPACE/ondevice-work/stage/python/bin/nxpack_worker"
+          dm/peanuts/pack_worker/build.sh "$STAGE" "$PYINC"
+          ls -la "$STAGE/python/bin/nxpack_worker"
+
       - name: Build side-by-side dev APK
         working-directory: android/app
         run: |
