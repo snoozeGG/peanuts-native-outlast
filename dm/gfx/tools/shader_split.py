@@ -2925,6 +2925,19 @@ def trinity_shaders(path, rel, packs, out):
 UE3_TAG = bytes.fromhex('c1832a9e')   # an Unreal package's tag; Unreal Engine 3 has a positive file version after it (u16, Batman: Arkham Knight 0x360), Unreal Engine 4 a negative legacy version (i32)
 def ue3_package(head): return head[:4] == UE3_TAG and len(head) >= 6 and 0 < struct.unpack_from('<H', head, 4)[0] < 0x8000
 
+def ue3_block(blk, u):
+    """One compressed block of a UE3 chunk that holds u raw bytes. Zlib when it starts like zlib; LZ4 when it decodes as an LZ4 block to exactly u bytes (Outlast: Bundle of Terror,
+    blocks of 0x80000 bytes; python-lz4 is in the phone's Python); otherwise Oodle through the game's own decoder (Batman: Arkham Knight).   PEANUTS: the LZ4 branch"""
+    if blk[:1] == b'\x78':
+        try: return zlib.decompress(blk)
+        except zlib.error: pass   # an LZ4 block can start with 0x78 too
+    try:
+        import lz4.block
+        r = lz4.block.decompress(blk, uncompressed_size=u)
+        if len(r) == u: return r
+    except Exception: pass   # not LZ4 (or no lz4 module): Oodle
+    return oodle(blk, u)
+
 def ue3_body(d, label):
     """An Unreal Engine 3 package with its compressed chunks decoded: the summary, then chunks, each {tag, u32 block size, u32 compressed and raw size of the chunk, then per block a u32
     compressed and raw size} and the blocks (Batman: Arkham Knight: blocks of 0x20000 bytes, Oodle Mermaid, 8C 0A; a block stored whole has its two sizes equal). Zlib blocks are inflated here,
@@ -2933,6 +2946,7 @@ def ue3_body(d, label):
     if i < 0: return d
     out = [d[:i]]
     while i < len(d):
+        if d.count(0, i) == len(d) - i: break   # PEANUTS: zero padding after the last chunk (Outlast pads its packages to 0x8000)
         if d[i:i + 4] != UE3_TAG or i + 16 > len(d): red(f'{label}: no compressed chunk at {i:#x} (the chunks do not run to the end of the package)')
         bs, cs, us = struct.unpack_from('<III', d, i + 4)
         if not bs: red(f'{label}: chunk at {i:#x} has block size 0')
@@ -2940,7 +2954,7 @@ def ue3_body(d, label):
         for k in range(nb):
             c, u = struct.unpack_from('<II', d, i + 16 + 8 * k)
             blk = span(d, o, c, f'{label} chunk at {i:#x} block {k}')
-            out.append(blk if c == u else zlib.decompress(blk) if blk[:1] == b'\x78' else oodle(blk, u)); o += c
+            out.append(blk if c == u else ue3_block(blk, u)); o += c
         i = o
     return b''.join(out)
 
