@@ -21,7 +21,6 @@ jobs:
           chmod +x android/ondevice/build.sh
           android/ondevice/build.sh "$GITHUB_WORKSPACE/ondevice-work"
 
-          # Compile _nxyaz0 into stage/python/lib/python3.14/lib-dynload/
           CC="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android33-clang"
           INC="$GITHUB_WORKSPACE/ondevice-work/py/prefix/include/python3.14"
           STAGE="$GITHUB_WORKSPACE/ondevice-work/stage"
@@ -30,6 +29,33 @@ jobs:
             -I"$INC" -L"$STAGE/lib" -lpython3.14 -Wl,-z,max-page-size=16384 \
             -o "$STAGE/python/lib/python3.14/lib-dynload/_nxyaz0.cpython-314-aarch64-linux-android.so" \
             dm/peanuts/pack_worker/nxyaz0.c
+      - name: Write clean Outlast game.tsv
+        run: |
+          python3 - << 'EOF'
+          content = "\n".join([
+              "# Game profile of Outlast: Bundle of Terror 1.0.1 (UE3, SDK 4.4.1.0, NVN).",
+              "title_id\t01008D4007A1E000",
+              "program_id\t01008D4007A1E000",
+              "name\tOutlast: Bundle of Terror",
+              "ipa\tOutlastBundleOfTerror.ipa",
+              "app_category\tpublic.app-category.action-games",
+              "build\tv65536\t1.0.1\tmain:c3d46bb3c7059db1b2127371f6603ddd\tsubsdk0:d367871ea581edfb44fe7f9b934487dec6f0ac88\tsdk:9f834fc45b7849a9472b28f7167698f18ba6d475",
+              "package\tv65536",
+              "shader_versions\tv65536",
+              "modules\tmain subsdk0 sdk",
+              "romfs_marker\tOLGame/CookedSwitch/GlobalShaderCache-Switch.bin",
+              "zip_store\t.bin:.upk:.xxx:.metallib",
+              "mem_reserve\t0x100000000",
+              "mem_alias\t0x100000000",
+              "mem_stack\t0x10000000",
+              "app_pool\t0x80000000",
+              "fps_target\t60",
+              "present_interval\tdisplay",
+              "shader_groups\t/OLGame/=olgame",
+              "shader_note\tOutlast: Bundle of Terror shaders",
+          ]) + "\n"
+          open("dm/games/01008D4007A1E000/game.tsv", "w", encoding="utf-8").write(content)
+          EOF
       - name: Build side-by-side dev APK
         working-directory: android/app
         run: |
