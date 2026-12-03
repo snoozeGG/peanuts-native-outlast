@@ -11,10 +11,10 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - uses: android-actions/setup-android@v3
       - name: Build side-by-side dev APK
         working-directory: android
         run: |
+          chmod +x gradlew
           ./gradlew assembleDebug \
             -PnxAppId=dev.nxnative.android.peanuts.dev \
             -PnxGames=01008D4007A1E000
