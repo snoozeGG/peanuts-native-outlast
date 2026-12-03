@@ -20,6 +20,16 @@ jobs:
           export ANDROID_NDK_HOME="${ANDROID_NDK_LATEST_HOME:-$ANDROID_NDK_ROOT}"
           chmod +x android/ondevice/build.sh
           android/ondevice/build.sh "$GITHUB_WORKSPACE/ondevice-work"
+
+          # Compile _nxyaz0 into stage/python/lib/python3.14/lib-dynload/
+          CC="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android33-clang"
+          INC="$GITHUB_WORKSPACE/ondevice-work/py/prefix/include/python3.14"
+          STAGE="$GITHUB_WORKSPACE/ondevice-work/stage"
+          mkdir -p "$STAGE/python/lib/python3.14/lib-dynload"
+          "$CC" -shared -fPIC -O2 \
+            -I"$INC" -L"$STAGE/lib" -lpython3.14 -Wl,-z,max-page-size=16384 \
+            -o "$STAGE/python/lib/python3.14/lib-dynload/_nxyaz0.cpython-314-aarch64-linux-android.so" \
+            dm/peanuts/pack_worker/nxyaz0.c
       - name: Build side-by-side dev APK
         working-directory: android/app
         run: |
