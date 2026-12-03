@@ -9,6 +9,43 @@ jobs:
       - uses: actions/checkout@v4
         with:
           submodules: recursive
+      - name: Write and verify Outlast game.tsv
+        run: |
+          python3 - << 'EOF'
+          T = chr(9)
+          lines = [
+              "# Game profile of Outlast: Bundle of Terror 1.0.1 (UE3, SDK 4.4.1.0, NVN).",
+              T.join(["title_id", "01008D4007A1E000"]),
+              T.join(["program_id", "01008D4007A1E000"]),
+              T.join(["name", "Outlast: Bundle of Terror"]),
+              T.join(["ipa", "OutlastBundleOfTerror.ipa"]),
+              T.join(["app_category", "public.app-category.action-games"]),
+              T.join([
+                  "build",
+                  "v65536",
+                  "1.0.1",
+                  "main:c3d46bb3c7059db1b2127371f6603ddd",
+                  "subsdk0:d367871ea581edfb44fe7f9b934487dec6f0ac88",
+                  "sdk:9f834fc45b7849a9472b28f7167698f18ba6d475",
+              ]),
+              T.join(["package", "v65536"]),
+              T.join(["shader_versions", "v65536"]),
+              T.join(["modules", "main subsdk0 sdk"]),
+              T.join(["romfs_marker", "OLGame/CookedSwitch/GlobalShaderCache-Switch.bin"]),
+              T.join(["zip_store", ".bin:.upk:.xxx:.metallib"]),
+              T.join(["mem_reserve", "0x100000000"]),
+              T.join(["mem_alias", "0x100000000"]),
+              T.join(["mem_stack", "0x10000000"]),
+              T.join(["app_pool", "0x80000000"]),
+              T.join(["fps_target", "60"]),
+              T.join(["present_interval", "display"]),
+              T.join(["shader_groups", "/OLGame/=olgame"]),
+              T.join(["shader_note", "Outlast: Bundle of Terror shaders"]),
+          ]
+          with open("dm/games/01008D4007A1E000/game.tsv", "w", encoding="utf-8") as f:
+              f.write("\n".join(lines) + "\n")
+          EOF
+          python3 dm/games/game.py header 01008D4007A1E000 /tmp/test_profile.h
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -29,33 +66,6 @@ jobs:
             -I"$INC" -L"$STAGE/lib" -lpython3.14 -Wl,-z,max-page-size=16384 \
             -o "$STAGE/python/lib/python3.14/lib-dynload/_nxyaz0.cpython-314-aarch64-linux-android.so" \
             dm/peanuts/pack_worker/nxyaz0.c
-      - name: Write clean Outlast game.tsv
-        run: |
-          python3 - << 'EOF'
-          content = "\n".join([
-              "# Game profile of Outlast: Bundle of Terror 1.0.1 (UE3, SDK 4.4.1.0, NVN).",
-              "title_id\t01008D4007A1E000",
-              "program_id\t01008D4007A1E000",
-              "name\tOutlast: Bundle of Terror",
-              "ipa\tOutlastBundleOfTerror.ipa",
-              "app_category\tpublic.app-category.action-games",
-              "build\tv65536\t1.0.1\tmain:c3d46bb3c7059db1b2127371f6603ddd\tsubsdk0:d367871ea581edfb44fe7f9b934487dec6f0ac88\tsdk:9f834fc45b7849a9472b28f7167698f18ba6d475",
-              "package\tv65536",
-              "shader_versions\tv65536",
-              "modules\tmain subsdk0 sdk",
-              "romfs_marker\tOLGame/CookedSwitch/GlobalShaderCache-Switch.bin",
-              "zip_store\t.bin:.upk:.xxx:.metallib",
-              "mem_reserve\t0x100000000",
-              "mem_alias\t0x100000000",
-              "mem_stack\t0x10000000",
-              "app_pool\t0x80000000",
-              "fps_target\t60",
-              "present_interval\tdisplay",
-              "shader_groups\t/OLGame/=olgame",
-              "shader_note\tOutlast: Bundle of Terror shaders",
-          ]) + "\n"
-          open("dm/games/01008D4007A1E000/game.tsv", "w", encoding="utf-8").write(content)
-          EOF
       - name: Build side-by-side dev APK
         working-directory: android/app
         run: |
