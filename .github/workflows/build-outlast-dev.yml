@@ -7,17 +7,25 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: recursive
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
+      - name: Build on-device packer stage
+        run: |
+          export ANDROID_NDK_HOME="${ANDROID_NDK_LATEST_HOME:-$ANDROID_NDK_ROOT}"
+          chmod +x android/ondevice/build.sh
+          android/ondevice/build.sh "$GITHUB_WORKSPACE/ondevice-work"
       - name: Build side-by-side dev APK
         working-directory: android/app
         run: |
           chmod +x ./gradlew
           ./gradlew assembleDebug \
             -PnxAppId=outlastdev \
-            -PnxGames=01008D4007A1E000
+            -PnxGames=01008D4007A1E000 \
+            -PnxPackStage="$GITHUB_WORKSPACE/ondevice-work/stage"
       - uses: actions/upload-artifact@v4
         with:
           name: peanuts-outlast-dev-apk
